@@ -890,13 +890,13 @@ td.r,th.r{text-align:right}
             <label class="f">Teléfono <input id="c-tel"></label>
             <label class="f" style="grid-column:1/-1">Dirección <input id="c-dir"></label>
             <label class="f" style="grid-column:1/-1">Mensaje al pie <input id="c-msg"></label>
-            <label class="f">Facebook <input id="c-fb" placeholder="La Vaquita Feliz"></label>
-            <label class="f">Instagram <input id="c-ig" placeholder="@lavaquitafeliz"></label>
-            <label class="f" style="grid-column:1/-1">Otra l&iacute;nea de redes (opcional, si no usas las de arriba) <input id="c-redes" placeholder="TikTok: @lavaquitafeliz"></label>
+            <label class="f">Facebook <input id="c-fb" placeholder="Mi Negocio"></label>
+            <label class="f">Instagram <input id="c-ig" placeholder="@minegocio"></label>
+            <label class="f" style="grid-column:1/-1">Otra l&iacute;nea de redes (opcional, si no usas las de arriba) <input id="c-redes" placeholder="TikTok: @minegocio"></label>
             <label class="f">Ancho de papel <select id="c-ancho"><option value="58mm">Rollo t&eacute;rmico 58 mm</option><option value="80mm">Rollo t&eacute;rmico 80 mm</option><option value="carta">Hoja carta (impresora normal)</option></select></label>
             <label class="f">Imprimir al cobrar <select id="c-auto"><option value="1">Sí, automático</option><option value="0">No, solo con botón</option></select></label>
             <label class="f">Cómo imprime <select id="c-impmodo"><option value="navegador">Navegador (sale el diálogo de imprimir)</option><option value="epson">Epson por red (sin diálogo, corta sola)</option></select></label>
-            <label class="f">Nombre de la impresora <input id="c-impid" placeholder="vaquita1"></label>
+            <label class="f">Nombre de la impresora <input id="c-impid" placeholder="pos1"></label>
           </div>
           <p class="hint" id="c-impayuda" style="margin-top:8px"></p>
           <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
@@ -906,7 +906,7 @@ td.r,th.r{text-align:right}
           <p class="hint">Sale al final de cada etiqueta y del ticket. D&eacute;jalo vac&iacute;o si no quieres regalar nada.</p>
           <div class="cfg">
             <label class="f" style="grid-column:1/-1">Qu&eacute; regalas <input id="c-cupon" placeholder="Agua fresca gratis"></label>
-            <label class="f">Palabra fija (si no es por mes) <input id="c-cupal" placeholder="VAQUITA"></label>
+            <label class="f">Palabra fija (si no es por mes) <input id="c-cupal" placeholder="PALABRA"></label>
             <label class="f">Vigencia <select id="c-cupmes"><option value="1">Palabra distinta cada mes</option><option value="0">La misma, con d&iacute;as fijos</option></select></label>
             <label class="f">D&iacute;as (solo si es palabra fija) <input id="c-cupdias" inputmode="numeric" placeholder="30"></label>
           </div>
@@ -1334,7 +1334,7 @@ function cfgFromServer(c){
   const _n={}; for(const k in c) _n[String(k).trim()] = (typeof c[k]==='string' ? c[k].trim() : c[k]);
   c=_n;
   return {...state.cfg, nombre:c.nombre??state.cfg.nombre, dir:c.direccion??'', tel:c.telefono??'', msg:c.mensaje??'', ancho:c.ancho||'58mm', auto:c.auto_imprimir||'1', ejemplo:false,
-  imp_modo:c.imp_modo||state.cfg.imp_modo||'navegador', imp_id:c.imp_id||state.cfg.imp_id||'vaquita1',
+  imp_modo:c.imp_modo||state.cfg.imp_modo||'navegador', imp_id:c.imp_id||state.cfg.imp_id||'pos1',
   resena_url:c.resena_url??state.cfg.resena_url, resena_titulo:c.resena_titulo||state.cfg.resena_titulo,
   resena_texto:c.resena_texto||state.cfg.resena_texto,
   cupon:c.cupon??state.cfg.cupon, cupon_palabra:c.cupon_palabra??state.cfg.cupon_palabra, cupon_dias:c.cupon_dias||state.cfg.cupon_dias, cupon_mes:c.cupon_mes??state.cfg.cupon_mes, redes:c.redes??state.cfg.redes, fb:c.facebook??state.cfg.fb, ig:c.instagram??state.cfg.ig,
@@ -1887,7 +1887,7 @@ const EPSON = {
   dots(){ return state.cfg.ancho === '80mm' ? 512 : 360; },   // TM-T88VII: 180 dpi
   mm(){ return (EPSON.dots() / 180 * 25.4); },
   activa(){ return state.cfg.imp_modo === 'epson' && state.cfg.ancho !== 'carta'; },
-  nombre(){ return (state.cfg.imp_id || 'vaquita1').trim() || 'vaquita1'; }
+  nombre(){ return (state.cfg.imp_id || 'pos1').trim() || 'pos1'; }
 };
 
 // El dibujador (html2canvas) se baja una vez y se guarda aqui mismo, para que
@@ -3076,7 +3076,7 @@ function renderAdmin(){
   $('#c-nombre').value=state.cfg.nombre||''; $('#c-tel').value=state.cfg.tel||''; $('#c-dir').value=state.cfg.dir||''; $('#c-msg').value=state.cfg.msg||''; $('#c-redes').value=state.cfg.redes||''; $('#c-fb').value=state.cfg.fb||''; $('#c-ig').value=state.cfg.ig||'';
   if($('#g-fecha') && !$('#g-fecha').value) $('#g-fecha').value = todayKey();
   $('#c-ancho').value=state.cfg.ancho||'58mm'; $('#c-auto').value=state.cfg.auto||'1';
-  $('#c-impmodo').value=state.cfg.imp_modo||'navegador'; $('#c-impid').value=state.cfg.imp_id||'vaquita1'; pintaAyudaImp();
+  $('#c-impmodo').value=state.cfg.imp_modo||'navegador'; $('#c-impid').value=state.cfg.imp_id||'pos1'; pintaAyudaImp();
   $('#c-cupon').value=state.cfg.cupon||''; $('#c-cupal').value=state.cfg.cupon_palabra||'';
   $('#c-cupmes').value=String(state.cfg.cupon_mes||'1'); $('#c-cupdias').value=state.cfg.cupon_dias||'30';
   pintaPalabraHoy();
@@ -3595,13 +3595,12 @@ traduceSync();
   quita($('#c-impid').closest('label'));
   const claves = $('#c-pin').closest('.cfg');       // sin servidor no hay roles: quien tiene el aparato es el dueño
   [claves.previousElementSibling.previousElementSibling, claves.previousElementSibling, claves, claves.nextElementSibling].forEach(quita);
-  const porMes = $('#c-cupmes option[value="1"]');  // las palabras del mes son las de La Vaquita
+  const porMes = $('#c-cupmes option[value="1"]');  // las palabras del mes vienen fijas en el código compartido
   if(porMes) porMes.remove();
   const h = document.querySelector('#view-admin .admin p.hint');
   if(h) h.textContent = 'Toca un campo para editar. Los cambios se guardan solos en este aparato. Deja el precio en blanco si el precio se pregunta al momento. Para vender por pesos ("deme 20 pesos de jamón"), nombra el producto así: Jamón por pesos|kilo a 160.';
   $('#g-nota').textContent = 'El corte es por semana completa, de lunes a domingo.';
-  [['c-fb','Mi Negocio'], ['c-ig','@minegocio'], ['c-redes','TikTok: @minegocio'], ['c-cupon','Un café gratis'], ['c-cupal','PALABRA']]
-    .forEach(([id, ph])=>{ const e = $('#'+id); if(e) e.placeholder = ph; });
+  $('#c-cupon').placeholder = 'Un regalo en tu próxima compra';
 }
 
 // --- funciones, logo y respaldo ---
@@ -3832,7 +3831,7 @@ $('#c-nombre').addEventListener('input', pintaMarca);
 // compartido) es la de allá y aquí no dice nada. SUBIR VER_ESTANDAR EN CADA PUBLICACIÓN: es lo
 // único que hace que un aparato con la app abierta se entere. Misma regla que en La Vaquita: si
 // hay otra versión publicada y no hay nada a medias, se recarga sola; si no, avisa.
-const VER_ESTANDAR = '27 dic 2026';
+const VER_ESTANDAR = '27 dic 2026 b';
 $('#app-ver').textContent = 'v ' + VER_ESTANDAR;
 async function revisaVersionEstandar(){
   if(location.protocol === 'file:') return;
