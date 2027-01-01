@@ -764,6 +764,21 @@ td.r,th.r{text-align:right}
 #est-logo-prev img{display:block;width:96px;height:96px;object-fit:contain;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:8px}
 .est-fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 
+/* Fotos de los productos (15b-fotos.js). Un botón sin foto se queda como siempre. */
+.prod.con-foto{padding-top:8px;padding-bottom:8px;padding-left:8px;gap:12px}
+.prod .foto{flex:0 0 auto;display:block;width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--surface2)}
+.prodrow{grid-template-columns:48px 1fr 110px 130px auto}
+.foto-btn{position:relative;width:48px;height:48px}
+.foto-pon{display:grid;place-items:center;width:48px;height:48px;padding:0;overflow:hidden;border-radius:10px;border:1.5px dashed var(--line);background:var(--surface2);font-size:20px}
+.foto-pon img{display:block;width:100%;height:100%;object-fit:cover}
+.foto-btn.tiene .foto-pon{border:1px solid var(--line)}
+.foto-quita{position:absolute;top:-7px;right:-7px;display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:50%;background:var(--ink);color:var(--bg);font-size:15px;font-weight:700;line-height:1;box-shadow:0 0 0 2px var(--surface)}
+@media (max-width:640px){ .prodrow{grid-template-columns:48px 1fr 90px} .prodrow .foto-btn{grid-row:span 2} }
+
+/* El aviso "lista de ejemplo" salía siempre: .example trae display:inline-block, que le gana al
+   atributo hidden que la app le pone. La otra edición tiene lo mismo; allá no se toca desde aquí. */
+.example[hidden]{display:none}
+
 </style>
 </head>
 <body>
@@ -1197,7 +1212,7 @@ function abreBD(){
     let r; try{ r = indexedDB.open('pos-estandar', 1); }catch(e){ mal(e); return; }
     r.onupgradeneeded = ()=>{
       const d = r.result;
-      if(!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');   // config, productos, inventario, recetas, logo
+      if(!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');   // config, productos, inventario, recetas, logo, fotos
       if(!d.objectStoreNames.contains('ventas')) d.createObjectStore('ventas', {keyPath:'folio'}).createIndex('dia','dia');
       if(!d.objectStoreNames.contains('gastos')) d.createObjectStore('gastos', {keyPath:'id'}).createIndex('fecha','fecha');
     };
@@ -1294,11 +1309,11 @@ function api(name, params){
 
 // ---------- respaldo: un solo archivo con todo ----------
 async function respaldoArma(){
-  const [config, productos, inventario, recetas, logo, negocio, ventas, gastos] = await Promise.all([
-    kvLee('config',{}), kvLee('productos',[]), kvLee('inventario',[]), kvLee('recetas',[]), kvLee('logo',''),
+  const [config, productos, inventario, recetas, logo, fotos, negocio, ventas, gastos] = await Promise.all([
+    kvLee('config',{}), kvLee('productos',[]), kvLee('inventario',[]), kvLee('recetas',[]), kvLee('logo',''), kvLee('fotos',{}),
     kvLee('negocio',null), todos('ventas'), todos('gastos')]);
   return {formato:'pos-estandar-respaldo', version:1, creado:new Date().toISOString(),
-          config, productos, inventario, recetas, logo, negocio, ventas, gastos, pedidos:ls.get('vf_mesas', [])};
+          config, productos, inventario, recetas, logo, fotos, negocio, ventas, gastos, pedidos:ls.get('vf_mesas', [])};
 }
 // Todo o nada: va en una sola transacción, así un respaldo dañado no deja los datos a medias.
 async function respaldoRestaura(r){
@@ -1309,6 +1324,7 @@ async function respaldoRestaura(r){
     kv.clear(); vs.clear(); gs.clear();
     kv.put(r.config||{}, 'config'); kv.put(r.productos, 'productos');
     kv.put(r.inventario||[], 'inventario'); kv.put(r.recetas||[], 'recetas'); kv.put(r.logo||'', 'logo');
+    kv.put(limpiaFotos(r.fotos), 'fotos');   // un respaldo de antes de las fotos no trae ninguna
     kv.put(r.negocio || {giro:'comida'}, 'negocio');   // un respaldo nunca vuelve a pedir la bienvenida
     r.ventas.forEach(v=>{ if(v && v.folio) vs.put(v); });
     (r.gastos||[]).forEach(g=>{ if(g && g.id) gs.put(g); });
@@ -1504,7 +1520,7 @@ function renderMenu(){
   $('#cats').innerHTML = cs.map(c=>`<button role="tab" aria-selected="${c===state.cat}" data-cat="${c}">${c}</button>`).join('');
   const list = state.products.filter(p=>state.cat==='Todo'||(p.cat||'General')===state.cat);
   $('#grid').innerHTML = list.length ? list.map(p=>`
-    <button class="prod" data-id="${p.id}">
+    <button class="prod${fotoDe(p)?' con-foto':''}" data-id="${p.id}">${fotoProd(p)}
       <span class="txt">
         <span class="n">${esc(pNom(p))}</span>
         ${pDesc(p)?`<span class="d">${esc(pDesc(p))}</span>`:''}
@@ -3067,7 +3083,7 @@ $('#h-corte').onclick=printCorte;
 let saveT=null;
 function renderAdmin(){
   $('#prodlist').innerHTML = state.products.map((p,i)=>`
-    <div class="prodrow">
+    <div class="prodrow">${fotoBoton(p)}
       <input data-i="${i}" data-k="nombre" value="${esc(p.nombre)}" placeholder="Nombre | descripción" aria-label="Nombre">
       <input data-i="${i}" data-k="precio" type="number" inputmode="decimal" value="${p.precio==null?'':p.precio}" placeholder="Precio" aria-label="Precio" class="num">
       <input data-i="${i}" data-k="cat" value="${esc(p.cat||'')}" placeholder="Categoría" list="catlist" aria-label="Categoría">
@@ -3152,6 +3168,107 @@ function pintaPalabraHoy(){
   });
 });
 
+// ---------- fotos de los productos (solo la edición estándar) ----------
+// Cada producto puede llevar una foto, que sale en su botón de la pantalla de venta.
+//
+// Se guardan en la base del aparato (kv → 'fotos': id del producto → imagen), NO dentro de la
+// lista de productos: esa lista también se copia al localStorage, que es chico y, si las dos apps
+// viven en el mismo dominio, es el mismo que usa La Vaquita para no perder ventas sin internet.
+// Cada foto se recorta al centro y se achica a un cuadro de 320 px en JPEG (unos 20-30 KB).
+// Entran al respaldo. La Vaquita no las tiene: su lista vive en la hoja de cálculo.
+//
+// El menú y la lista de Productos los pinta código compartido; la foto entra ahí por dos
+// "cambios" de _orden-estandar.json que llaman a fotoProd() y fotoBoton().
+var FOTOS = {};   // var y no let: el menú puede pintarse antes de que corra esta pieza
+const FOTO_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
+function limpiaFotos(m){
+  // solo imágenes de verdad: un respaldo editado a mano no debe poder meter HTML en la página
+  const r = {};
+  if(m && typeof m === 'object' && !Array.isArray(m))
+    Object.keys(m).forEach(k=>{ if(typeof m[k] === 'string' && FOTO_OK.test(m[k])) r[k] = m[k]; });
+  return r;
+}
+function fotoDe(p){
+  if(!p || !FOTOS || !Object.prototype.hasOwnProperty.call(FOTOS, p.id)) return '';
+  return typeof FOTOS[p.id] === 'string' ? FOTOS[p.id] : '';
+}
+function fotoProd(p){ const f = fotoDe(p); return f ? '<img class="foto" src="'+f+'" alt="">' : ''; }
+function fotoBoton(p){
+  const f = fotoDe(p), id = esc(p.id), que = f ? 'Cambiar la foto' : 'Ponerle foto';
+  return '<span class="foto-btn'+(f ? ' tiene' : '')+'">'
+    + '<button type="button" class="foto-pon" data-foto="'+id+'" aria-label="'+que+'" title="'+que+'">'+(f ? '<img src="'+f+'" alt="">' : '📷')+'</button>'
+    + (f ? '<button type="button" class="foto-quita" data-foto-quita="'+id+'" aria-label="Quitar la foto" title="Quitar la foto">×</button>' : '')
+    + '</span>';
+}
+
+// Cualquier imagen -> cuadro de 320 px, recortado al centro para que llene el botón.
+// Ojo: dentro de la app URL es la dirección del servidor, por eso aquí va window.URL.
+function achicaFoto(archivo){
+  return new Promise((ok, mal)=>{
+    const u = window.URL.createObjectURL(archivo), im = new Image();
+    im.onload = ()=>{
+      try{
+        const L = 320, cv = document.createElement('canvas'); cv.width = cv.height = L;
+        const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high';
+        g.fillStyle = '#fff'; g.fillRect(0, 0, L, L);   // fondo blanco para los PNG transparentes
+        const w = im.naturalWidth, h = im.naturalHeight, s = Math.min(w, h);
+        if(!s) throw new Error('imagen vacía');
+        g.drawImage(im, (w-s)/2, (h-s)/2, s, s, 0, 0, L, L);
+        ok(cv.toDataURL('image/jpeg', 0.82));
+      }catch(e){ mal(e); }
+      finally{ window.URL.revokeObjectURL(u); }
+    };
+    im.onerror = ()=>{ window.URL.revokeObjectURL(u); mal(new Error('no se pudo leer la imagen')); };
+    im.src = u;
+  });
+}
+
+// Guarda el mapa completo. De paso tira las fotos de productos que ya no están en la lista.
+async function guardaFotos(aviso){
+  const ids = new Set(state.products.map(p=>p.id));
+  Object.keys(FOTOS).forEach(k=>{ if(!ids.has(k)) delete FOTOS[k]; });
+  renderMenu(); renderAdmin();
+  try{ await kvPon('fotos', FOTOS); if(aviso) toast(aviso); }
+  catch(err){ toast('No se pudo guardar la foto en este aparato'); }
+}
+
+document.body.insertAdjacentHTML('beforeend', '<input type="file" id="est-foto" accept="image/*" style="display:none">');
+let fotoPara = null;
+$('#prodlist').addEventListener('click', e=>{
+  // Va después del de la app: si tocaron "Quitar", el producto ya salió de la lista
+  if(e.target.closest('[data-del]')){
+    const ids = new Set(state.products.map(p=>p.id));
+    if(Object.keys(FOTOS).some(k=>!ids.has(k))) guardaFotos();
+    return;
+  }
+  const q = e.target.closest('[data-foto-quita]');
+  if(q){ delete FOTOS[q.dataset.fotoQuita]; guardaFotos('Foto quitada'); return; }
+  const b = e.target.closest('[data-foto]'); if(!b) return;
+  fotoPara = b.dataset.foto; $('#est-foto').click();
+});
+$('#est-foto').addEventListener('change', async e=>{
+  const f = e.target.files[0], id = fotoPara; e.target.value = ''; fotoPara = null;
+  if(!f || !id || !state.products.some(p=>p.id === id)) return;
+  try{ FOTOS[id] = await achicaFoto(f); }
+  catch(err){ toast('No se pudo usar esa imagen'); return; }
+  // igual que al editar un campo: con fotos, la lista ya es suya y deja de ser "de ejemplo"
+  if(state.cfg.ejemplo){ state.cfg.ejemplo = false; saveCfg(); $('#ex-badge').hidden = true; }
+  guardaFotos('Foto guardada');
+});
+
+// "Cargar lista de ejemplo" empieza de cero: la lista nueva no trae fotos. Los ids de ejemplo se
+// repiten entre tipos de negocio (ej1, ej2…) y una foto vieja caería en otro producto.
+let listaAntes = null;
+$('#reset-prod').addEventListener('click', ()=>{ listaAntes = state.products; }, true);   // antes que la app
+$('#reset-prod').addEventListener('click', ()=>{                                           // después
+  if(listaAntes && state.products !== listaAntes && Object.keys(FOTOS).length){ FOTOS = {}; guardaFotos(); }
+  listaAntes = null;
+});
+
+kvLee('fotos', {}).then(m=>{
+  FOTOS = limpiaFotos(m);
+  if(Object.keys(FOTOS).length){ renderMenu(); renderAdmin(); }
+}).catch(()=>{});
 // ---------- tabs / misc ----------
 // ---------- INVENTARIO ----------
 let invT=null;
@@ -3598,7 +3715,7 @@ traduceSync();
   const porMes = $('#c-cupmes option[value="1"]');  // las palabras del mes vienen fijas en el código compartido
   if(porMes) porMes.remove();
   const h = document.querySelector('#view-admin .admin p.hint');
-  if(h) h.textContent = 'Toca un campo para editar. Los cambios se guardan solos en este aparato. Deja el precio en blanco si el precio se pregunta al momento. Para vender por pesos ("deme 20 pesos de jamón"), nombra el producto así: Jamón por pesos|kilo a 160.';
+  if(h) h.textContent = 'Toca un campo para editar. Los cambios se guardan solos en este aparato. Deja el precio en blanco si el precio se pregunta al momento. Para vender por pesos ("deme 20 pesos de jamón"), nombra el producto así: Jamón por pesos|kilo a 160. Toca 📷 para ponerle foto a un producto.';
   $('#g-nota').textContent = 'El corte es por semana completa, de lunes a domingo.';
   $('#c-cupon').placeholder = 'Un regalo en tu próxima compra';
 }
@@ -3668,6 +3785,7 @@ function aplicaNegocio(){
 // producto propio (o uno de ejemplo editado) ya no se cambia sola. No se usa state.cfg.ejemplo
 // porque la app lo apaga en cuanto contesta el servidor.
 function listaEsDeEjemplo(){
+  if(state.products.some(p=>fotoDe(p))) return false;   // ya le pusieron fotos: es su lista
   const firma = l=>l.map(p=>[p.id, p.nombre, p.precio, p.cat].join('\u00a6')).join('\n');
   return Object.values(GIROS).some(g=>firma(g.productos) === firma(state.products));
 }
@@ -3831,7 +3949,7 @@ $('#c-nombre').addEventListener('input', pintaMarca);
 // compartido) es la de allá y aquí no dice nada. SUBIR VER_ESTANDAR EN CADA PUBLICACIÓN: es lo
 // único que hace que un aparato con la app abierta se entere. Misma regla que en La Vaquita: si
 // hay otra versión publicada y no hay nada a medias, se recarga sola; si no, avisa.
-const VER_ESTANDAR = '27 dic 2026 b';
+const VER_ESTANDAR = '1 ene 2027';
 $('#app-ver').textContent = 'v ' + VER_ESTANDAR;
 async function revisaVersionEstandar(){
   if(location.protocol === 'file:') return;
