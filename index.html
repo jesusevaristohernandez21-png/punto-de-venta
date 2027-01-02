@@ -766,7 +766,21 @@ td.r,th.r{text-align:right}
 
 /* Fotos de los productos (15b-fotos.js). Un botón sin foto se queda como siempre. */
 .prod.con-foto{padding-top:8px;padding-bottom:8px;padding-left:8px;gap:12px}
+/* Desde 1000 px (tablet acostada) el menú va en columnas de unos 230-250 px (estilo.css). Ahí, con
+   foto y precio a un lado, al nombre le quedaban unos 70 px y "QUESADILLA" (104) pisaba el precio.
+   Por eso ahí el precio baja debajo del nombre. Más angosto el menú va en columnas anchas o en una
+   sola, y el precio sigue a un lado. Las filas 1fr de arriba y abajo centran el texto junto a la
+   foto sin abrir hueco entre nombre y precio. */
+@media (min-width:1000px){
+  .prod.con-foto{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;column-gap:12px;row-gap:0;align-items:center;padding:8px 12px 8px 8px}
+  .prod.con-foto .foto{grid-column:1;grid-row:1 / 5}
+  .prod.con-foto .txt{grid-column:2;grid-row:2}
+  .prod.con-foto .p{grid-column:2;grid-row:3;margin-top:4px}
+}
 .prod .foto{flex:0 0 auto;display:block;width:64px;height:64px;border-radius:10px;object-fit:cover;background:var(--surface2)}
+/* Red de seguridad: una palabra que no quepa ni sola en su renglón se parte en vez de salirse.
+   Sin guiones automáticos: partían palabras que sí cabían ("Con-somé", "PA-QUETE"). */
+.prod .n{overflow-wrap:break-word}
 .prodrow{grid-template-columns:48px 1fr 110px 130px auto}
 .foto-btn{position:relative;width:48px;height:48px}
 .foto-pon{display:grid;place-items:center;width:48px;height:48px;padding:0;overflow:hidden;border-radius:10px;border:1.5px dashed var(--line);background:var(--surface2);font-size:20px}
@@ -3949,7 +3963,7 @@ $('#c-nombre').addEventListener('input', pintaMarca);
 // compartido) es la de allá y aquí no dice nada. SUBIR VER_ESTANDAR EN CADA PUBLICACIÓN: es lo
 // único que hace que un aparato con la app abierta se entere. Misma regla que en La Vaquita: si
 // hay otra versión publicada y no hay nada a medias, se recarga sola; si no, avisa.
-const VER_ESTANDAR = '1 ene 2027';
+const VER_ESTANDAR = '1 ene 2027 b';
 $('#app-ver').textContent = 'v ' + VER_ESTANDAR;
 async function revisaVersionEstandar(){
   if(location.protocol === 'file:') return;
